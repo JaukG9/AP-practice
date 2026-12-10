@@ -4,7 +4,8 @@
  *   node tools/validate-content.js
  *
  * Run this after editing affix-data.js, gov-branches-data.js, gov-policy-data.js,
- * gov-liberties-data.js, gov-ideology-data.js or questions.js.
+ * gov-liberties-data.js, gov-ideology-data.js, gov-participation-data.js or
+ * questions.js.
  * It checks the things that quietly break gameplay - a missing option, an
  * answer that is not among the options, a duplicate question - and prints a
  * coverage report so you can see which topics and difficulties are thin
@@ -19,6 +20,7 @@ const { govBranchesVocab, govBranchesBank } = require(path.join(root, 'gov-branc
 const { govPolicyVocab, govPolicyBank } = require(path.join(root, 'gov-policy-data.js'));
 const { govLibertiesVocab, govLibertiesBank } = require(path.join(root, 'gov-liberties-data.js'));
 const { govIdeologyVocab, govIdeologyBank } = require(path.join(root, 'gov-ideology-data.js'));
+const { govParticipationVocab, govParticipationBank } = require(path.join(root, 'gov-participation-data.js'));
 const { apushBank, apGovBank } = require(path.join(root, 'questions.js'));
 
 const errors = [];
@@ -114,6 +116,27 @@ govIdeologyVocab.forEach((entry, i) => {
   const where = `govIdeologyVocab[${i}] (${entry.term})`;
   if (!Number.isInteger(entry.page) || entry.page < 392 || entry.page > 490) {
     fail(`${where}: page ${entry.page} is outside AMSCO pages 392-490`);
+  }
+  if (typeof entry.keyTerm !== 'boolean') fail(`${where}: keyTerm must be true or false`);
+});
+
+const PARTICIPATION_AREAS = ['voting', 'parties', 'groups', 'elections', 'campaigns', 'media'];
+const PARTICIPATION_TOPICS = ['5.1', '5.2', '5.3', '5.4', '5.5', '5.6', '5.7', '5.8', '5.9', '5.10',
+  '5.11', '5.12', '5.13'];
+const participationKeys = checkVocab('govParticipationVocab', govParticipationVocab, {
+  keyField: 'term',
+  required: ['term', 'display', 'topic', 'meaning'],
+  enums: { area: PARTICIPATION_AREAS, topic: PARTICIPATION_TOPICS },
+  key: (entry) => entry.term
+});
+
+// Every 5.1-5.13 entry cites the AMSCO page it comes from (Unit 5, Chapters
+// 15-20, runs pages 491-661) and says whether it is one of the book's own key
+// terms.
+govParticipationVocab.forEach((entry, i) => {
+  const where = `govParticipationVocab[${i}] (${entry.term})`;
+  if (!Number.isInteger(entry.page) || entry.page < 491 || entry.page > 661) {
+    fail(`${where}: page ${entry.page} is outside AMSCO pages 491-661`);
   }
   if (typeof entry.keyTerm !== 'boolean') fail(`${where}: keyTerm must be true or false`);
 });
@@ -235,6 +258,18 @@ const ideologyCoverage = checkObjectBank('govIdeologyBank', govIdeologyBank, {
   group: (q) => q.area
 });
 
+const participationCoverage = checkObjectBank('govParticipationBank', govParticipationBank, {
+  vocab: participationKeys,
+  required: ['question', 'answer', 'explanation', 'questionType', 'difficulty', 'term', 'area', 'topic'],
+  enums: {
+    area: PARTICIPATION_AREAS.concat('mixed'),
+    topic: PARTICIPATION_TOPICS,
+    questionType: ['definition', 'application', 'scenario', 'compare', 'document', 'case', 'process']
+  },
+  vocabKey: (q) => (q.term === 'mixed' ? null : q.term),
+  group: (q) => q.area
+});
+
 // Every filterable combination needs questions or that filter picks up an
 // empty pool and the setup screen refuses to start.
 ['congress', 'presidency', 'judiciary', 'mixed'].forEach((branch) => {
@@ -265,10 +300,18 @@ IDEOLOGY_AREAS.concat('mixed').forEach((area) => {
   });
 });
 
+PARTICIPATION_AREAS.concat('mixed').forEach((area) => {
+  ['easy', 'medium', 'hard'].forEach((difficulty) => {
+    const n = govParticipationBank.filter((q) => q.area === area && q.difficulty === difficulty).length;
+    if (!n) warn(`govParticipationBank: no ${difficulty} questions for "${area}"`);
+  });
+});
+
 // A bank where the right answer is reliably the longest option is a bank a
 // player can beat without reading it. Random would be about 25 percent.
 [['govBranchesBank', govBranchesBank], ['govPolicyBank', govPolicyBank],
-  ['govLibertiesBank', govLibertiesBank], ['govIdeologyBank', govIdeologyBank], ['affixBank', affixBank]]
+  ['govLibertiesBank', govLibertiesBank], ['govIdeologyBank', govIdeologyBank],
+  ['govParticipationBank', govParticipationBank], ['affixBank', affixBank]]
   .forEach(([name, bank]) => {
     const longest = bank.filter((q) => {
       if (!Array.isArray(q.options) || !q.options.includes(q.answer)) return false;
@@ -294,7 +337,7 @@ function similarity(a, b) {
   return shared / ((a.size + b.size - shared) || 1);
 }
 [['govBranchesBank', govBranchesBank], ['govPolicyBank', govPolicyBank], ['govLibertiesBank', govLibertiesBank],
-  ['govIdeologyBank', govIdeologyBank]]
+  ['govIdeologyBank', govIdeologyBank], ['govParticipationBank', govParticipationBank]]
   .forEach(([name, bank]) => {
     const words = bank.map((q) => contentWords(q.question + ' ' + q.answer));
     for (let i = 0; i < bank.length; i++) {
@@ -417,6 +460,31 @@ console.log('  answer slots   : A %d, B %d, C %d, D %d', ideologySlots[0], ideol
 console.log('  key terms      : %d of %d tested', ideologyKeyTerms.length - untestedIdeologyKeys.length, ideologyKeyTerms.length);
 console.log('  terms tested   : %d of %d', govIdeologyVocab.length - untestedIdeology.length, govIdeologyVocab.length);
 if (untestedIdeology.length) console.log('  never tested   : %s', untestedIdeology.join(', '));
+
+const testedParticipation = new Set(govParticipationBank.map((q) => q.term));
+const untestedParticipation = govParticipationVocab
+  .filter((v) => !testedParticipation.has(v.term))
+  .map((v) => v.display);
+const participationKeyTerms = govParticipationVocab.filter((v) => v.keyTerm);
+const untestedParticipationKeys = participationKeyTerms.filter((v) => !testedParticipation.has(v.term));
+untestedParticipationKeys.forEach((v) => fail(`govParticipationBank: AMSCO key term "${v.display}" has no question`));
+
+const participationSlots = [0, 0, 0, 0];
+govParticipationBank.forEach((q) => { if (Array.isArray(q.options)) participationSlots[q.options.indexOf(q.answer)]++; });
+const participationSpread = Math.max.apply(null, participationSlots) - Math.min.apply(null, participationSlots);
+if (participationSpread > Math.ceil(govParticipationBank.length * 0.05)) {
+  warn(`govParticipationBank: stored answer positions are uneven (A-D: ${participationSlots.join('/')})`);
+}
+
+console.log('\nAP Gov 5.1-5.13 vocabulary : %d terms (%d AMSCO key terms)', govParticipationVocab.length, participationKeyTerms.length);
+console.log('AP Gov 5.1-5.13 questions  : %d', govParticipationBank.length);
+console.log('  by difficulty  : %s', JSON.stringify(participationCoverage.byDifficulty));
+console.log('  by type        : %s', JSON.stringify(participationCoverage.byType));
+console.log('  by area        : %s', groupCounts(participationCoverage));
+console.log('  answer slots   : A %d, B %d, C %d, D %d', participationSlots[0], participationSlots[1], participationSlots[2], participationSlots[3]);
+console.log('  key terms      : %d of %d tested', participationKeyTerms.length - untestedParticipationKeys.length, participationKeyTerms.length);
+console.log('  terms tested   : %d of %d', govParticipationVocab.length - untestedParticipation.length, govParticipationVocab.length);
+if (untestedParticipation.length) console.log('  never tested   : %s', untestedParticipation.join(', '));
 
 console.log('\nAPUSH questions  : %d', apushBank.length);
 console.log('AP Gov questions : %d', apGovBank.length);
