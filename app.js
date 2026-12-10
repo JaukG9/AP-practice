@@ -7,8 +7,9 @@
 
    Question banks live in questions.js (APUSH / AP Gov), gov-branches-data.js
    (AP Gov 2.3-2.8), gov-policy-data.js (AP Gov 2.9-2.15), gov-liberties-data.js
-   (AP Gov 3.1-3.8), gov-ideology-data.js (AP Gov 4.1-4.10) and affix-data.js
-   (Prefix & Suffix). No question text appears in this file.
+   (AP Gov 3.1-3.8), gov-ideology-data.js (AP Gov 4.1-4.10),
+   gov-participation-data.js (AP Gov 5.1-5.13) and affix-data.js (Prefix &
+   Suffix). No question text appears in this file.
    ========================================================================= */
 
 'use strict';
@@ -42,6 +43,11 @@
   const IDEOLOGY_AREA_LABELS = {
     values: 'Core Values', socialization: 'Socialization', polling: 'Public Opinion',
     ideology: 'Party Ideologies', economic: 'Economic Policy', social: 'Social Policy',
+    mixed: 'Cross-Cutting'
+  };
+  const PARTICIPATION_AREA_LABELS = {
+    voting: 'Voting and Turnout', parties: 'Political Parties', groups: 'Interest Groups',
+    elections: 'Elections', campaigns: 'Campaigns and Money', media: 'The Media',
     mixed: 'Cross-Cutting'
   };
   const DIFFICULTY_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -113,6 +119,16 @@
     ['economic', 'Economic Policy', 'Topic 4.9: fiscal and monetary policy, taxes, the Fed and trade'],
     ['social', 'Social Policy', 'Topic 4.10: the safety net, entitlements, labor, privacy and education'],
     ['mixed', 'Cross-Cutting', 'Items that connect ideas from several Unit 4 topics at once']
+  ];
+
+  const GOV_PARTICIPATION_AREAS = [
+    ['voting', 'Voting and Turnout', 'Topics 5.1-5.2: suffrage amendments and laws, voting models, and who turns out'],
+    ['parties', 'Political Parties', 'Topics 5.3-5.5: party functions, realignments, and the barriers facing third parties'],
+    ['groups', 'Interest Groups', 'Topics 5.6-5.7: lobbying strategies, types of groups, and why people join'],
+    ['elections', 'Elections', 'Topics 5.8-5.9: primaries and caucuses, the Electoral College, and congressional races'],
+    ['campaigns', 'Campaigns and Money', 'Topics 5.10-5.11: campaign strategy, PACs, and campaign finance law and cases'],
+    ['media', 'The Media', 'Topics 5.12-5.13: the press as a linkage institution, and how changing media shape politics'],
+    ['mixed', 'Cross-Cutting', 'Items that connect ideas from several Unit 5 topics at once']
   ];
 
   const SUBJECTS = {
@@ -385,6 +401,51 @@
         ELIM2: 'Margin of Error', AUTOCORRECT: 'Weighting', DOUBLE: 'Multiplier Effect',
         BLOCK: 'Limited Government', GAMBLE: 'Undecided Voters', NUKE: 'Push Poll',
         STEAL: 'Progressive Tax', ZERO: 'Third Rail'
+      }
+    },
+
+    APGOV_PARTICIPATION: {
+      title: 'AP Gov: 5.1-5.13',
+      blurb: 'Voting rights and turnout, parties, interest groups, elections, campaign money, and the media \u2014 how citizens reach their government.',
+      format: 'tagged',
+      unitLabel: 'Area',
+      getBank: () => (typeof govParticipationBank === 'undefined' ? null : govParticipationBank),
+      emptyMessage: 'Select at least one area and one difficulty.',
+      // Round-robin across the six areas so a session never turns into
+      // twenty questions about voting rights.
+      groupBy: (q) => q.area || 'mixed',
+      spreadBy: (q) => q.questionType,
+      badges: (q) => [
+        { text: DIFFICULTY_LABELS[q.difficulty] || q.difficulty, className: 'level-' + q.difficulty },
+        { text: PARTICIPATION_AREA_LABELS[q.area] || q.area },
+        { text: 'Topic ' + q.topic }
+      ],
+      howToPlayNote: 'This unit is about the linkage institutions \u2014 elections, parties, interest groups and the media \u2014 that connect citizens to government, and the rules that shape them: who may vote and who actually does, why two parties dominate, how groups lobby, how a president is nominated and elected, where campaign money may and may not go, and how the press covers it all. Questions get harder as a session goes on, and many ask you to apply a rule or a case to a new situation.',
+      brief: [
+        'Every question is multiple choice with one clearly best answer, drawn from AMSCO Topics 5.1 through 5.13.',
+        'Pick the areas you want to study and how hard you want the questions. Cross-Cutting items ask you to connect topics, such as why single-member districts and winner-take-all electors both hurt third parties.',
+        'Distractors are usually real terms from the same unit, so read carefully: a closed primary is not a blanket primary, hard money is not soft money, the FEC is not the FCC, and Buckley is not Citizens United. The feedback after each question explains why.'
+      ],
+      filterGroups: [
+        {
+          id: 'area',
+          label: 'Select Areas',
+          field: 'area',
+          selectAll: true,
+          options: GOV_PARTICIPATION_AREAS.map(([value, label, title]) => ({
+            value: value, label: label, title: title
+          }))
+        },
+        difficultyFilter({
+          easy: 'Name a right, a law, or a term',
+          medium: 'Apply a concept or tell two similar ones apart',
+          hard: 'Reason through a case, a quote, data, or a new scenario'
+        })
+      ],
+      powerups: {
+        ELIM2: 'Gatekeeper', AUTOCORRECT: 'Preclearance', DOUBLE: 'Coattail Effect',
+        BLOCK: 'Incumbent Advantage', GAMBLE: 'Swing State', NUKE: 'Attack Ad',
+        STEAL: 'Super PAC', ZERO: 'Poll Tax'
       }
     }
   };

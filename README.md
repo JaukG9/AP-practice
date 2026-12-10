@@ -1,6 +1,6 @@
 # [AP Practice](https://jaukg9.github.io/APUSH-practice/practice.html)
 
-Browser-based practice quizzes with seven subjects, playable solo or as a
+Browser-based practice quizzes with eight subjects, playable solo or as a
 multiplayer match. No build step and no dependencies — open `practice.html`.
 
 ## Modes
@@ -13,6 +13,7 @@ multiplayer match. No build step and no dependencies — open `practice.html`.
 | AP Gov: 2.9-2.15 | 165 questions over 90 key terms | Area and difficulty |
 | AP Gov: 3.1-3.8 | 162 questions over 78 terms and cases | Area and difficulty |
 | AP Gov: 4.1-4.10 | 213 questions over 124 terms, laws and cases | Area and difficulty |
+| AP Gov: 5.1-5.13 | 264 questions over 182 terms, laws and cases | Area and difficulty |
 | Prefix & Suffix Practice | 115 questions over 62 affixes | Difficulty and prefix/suffix focus |
 
 **Single player** runs at your own pace: answer, read the feedback, continue.
@@ -24,7 +25,7 @@ standings board and a powerup shop between rounds. Players can join a match
 already in progress, and a dropped connection reconnects into the same seat
 with its score intact.
 
-Scoring is shared across all seven subjects. With the timer on, a correct answer
+Scoring is shared across all eight subjects. With the timer on, a correct answer
 is worth 60–100 points depending on speed; with it off, every correct answer is
 worth 100. Streaks count consecutive correct answers, and your best streak per
 subject is remembered locally.
@@ -42,6 +43,7 @@ gov-branches-data.js   AP Gov 2.3-2.8 key terms and question bank
 gov-policy-data.js     AP Gov 2.9-2.15 key terms and question bank
 gov-liberties-data.js  AP Gov 3.1-3.8 key terms and question bank
 gov-ideology-data.js   AP Gov 4.1-4.10 key terms and question bank
+gov-participation-data.js  AP Gov 5.1-5.13 key terms and question bank
 affix-data.js          prefix/suffix vocabulary and question bank
 prefix_suffix_vocabulary.csv   source of truth for the affix vocabulary
 tools/validate-content.js      content checker
@@ -254,6 +256,45 @@ AMSCO's "Key Terms and Names" (`keyTerm: true`); the validator fails if any
 key term has no question.
 
 Ids run `gi001` upward. Keep counting up, as with the other banks.
+
+**AP Gov: 5.1-5.13** — append an object to `govParticipationBank` in
+`gov-participation-data.js`. Same shape as the 4.1-4.10 bank.
+
+```js
+{
+  id: "ge265", term: "Super PACs", area: "campaigns", topic: "5.11",
+  questionType: "scenario", difficulty: "medium",
+  question: "A donor gives $5 million to a group that runs ads for a candidate ...",
+  options: ["...", "...", "a Super PAC, as long as it does not coordinate", "..."],
+  answer: "a Super PAC, as long as it does not coordinate",
+  explanation: "Unlimited gifts are allowed only to independent groups ..."
+}
+```
+
+- `area` is `voting` (Topics 5.1–5.2, voting rights, voting models and
+  turnout), `parties` (Topics 5.3–5.5, parties, realignment and third
+  parties), `groups` (Topics 5.6–5.7, interest groups), `elections` (Topics
+  5.8–5.9, presidential and congressional elections), `campaigns` (Topics
+  5.10–5.11, campaigns and campaign finance), `media` (Topics 5.12–5.13), or
+  `mixed` for items that connect several topics. It drives the Area filter,
+  and a session is drawn round-robin across areas.
+- `topic` must be one of `5.1` through `5.13`; `difficulty`, `questionType`
+  and `term` work as in the other AP Gov banks. `term` must match an entry in
+  `govParticipationVocab`, or be `mixed`.
+- As with the 4.1-4.10 bank, the stored answer position is spread evenly
+  across A–D and the answer is not systematically the longest option; the
+  validator reports the A–D split.
+
+`govParticipationVocab` is taken from AMSCO *United States Government &
+Politics, AP Edition* (2022), pages 491–661 — Unit 5, Chapters 15–20
+(Topics 5.1–5.13). Each entry records its book page and whether it is one of
+AMSCO's "Key Terms and Names" (`keyTerm: true`). Where AMSCO lists the same
+idea under two names (the motor-voter law and the NVRA, the Jeffersonians and
+the Democratic-Republicans), it is a single entry. The validator fails if any
+key term has no question.
+
+Ids run `ge001` upward (`gp` was already taken by the 2.9-2.15 bank). Keep
+counting up, as with the other banks.
 
 **Prefix & Suffix** — append an object to `affixBank` in `affix-data.js`.
 
